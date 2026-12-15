@@ -30,23 +30,19 @@ async function createChannel() {
 
 async function saveListingAndVariations(listingObject: ListingObject) {
     if (listingObject.variations.length > 0) {
-        const pricingConfig = await db.orm.public.PricingConfig.first()
 
-        if (pricingConfig) {
-            let listingVariations = listingObject.variations.map((v) => ({
-                price: Number(v.netPrice * Number(pricingConfig.markup) * Number(pricingConfig.usdToMyrRate)).toFixed(2),
-                productId: v.productId,
-            }))
+        let listingVariations = listingObject.variations.map((v) => ({
+            productId: v.productId,
+        }))
 
-            await db.orm.public.Listing.create({
-                channelId: listingObject.channelId,
-                countryCode: listingObject.countryCode,
-                name: `${formatCountry(listingObject.countryCode)} ${formatProductType(listingObject.productType)} ${listingObject.data.join("/")} ${formatPeriod(listingObject.minPeriod, listingObject.maxPeriod)}`,
-                productType: listingObject.productType,
-                listingVariations: (v) =>
-                    v.create(listingVariations),
-            });
-        }
+        await db.orm.public.Listing.create({
+            channelId: listingObject.channelId,
+            countryCode: listingObject.countryCode,
+            name: `${formatCountry(listingObject.countryCode)} ${formatProductType(listingObject.productType)} ${listingObject.data.join("/")} ${formatPeriod(listingObject.minPeriod, listingObject.maxPeriod)}`,
+            productType: listingObject.productType,
+            listingVariations: (v) =>
+                v.create(listingVariations),
+        });
     }
 }
 

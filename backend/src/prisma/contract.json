@@ -801,6 +801,13 @@
                   "kind": "scalar"
                 }
               },
+              "idempotencyKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "netPrice": {
                 "nullable": false,
                 "type": {
@@ -910,6 +917,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "idempotencyKey": {
+                  "column": "idempotencyKey"
                 },
                 "netPrice": {
                   "column": "netPrice"
@@ -2254,6 +2264,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "idempotencyKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "netPrice": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
@@ -2340,7 +2355,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "idempotencyKey"
+                  ]
+                }
+              ]
             },
             "OrderItem": {
               "columns": {
@@ -2895,7 +2916,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "eb587bd519244558b37f3ef572d61c5740e45ffc48bde35cb02d01659f61c27e"
+    "storageHash": "ed13ca9d54aa4aedd67a53f72a89c6daba09f2aa9e67b41b0be8111c5d0e1485"
   },
   "execution": {
     "executionHash": "33ff2a9d7f5c44916eacc762131aa94279a2ae540be5255e28d8764b705578ad",

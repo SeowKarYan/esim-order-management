@@ -1,12 +1,124 @@
 import type { Request, Response, NextFunction } from "express";
+import { db } from "../../prisma/db.ts";
+const listingVariation = db.sql.public.ListingVariation;
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const { email } = req.body
+        const { customerName, customerEmail, items, idempotencyKey } = req.body
 
-        return res.status(200).json({ success: true, message: "Order created successfully" });
+        if (!idempotencyKey) {
+            return res.status(400).json({ success: false, message: "Missing Idempotency Key" });
+        }
+
+        const duplicateOrder = await db.orm.public.Order.where({ idempotencyKey }).first()
+        if (duplicateOrder) {
+            return res.status(200).json({ success: true, data: duplicateOrder, message: "Order created successfully" });
+        }
+
+        const channel = await db.orm.public.Channel.where({ name: "Website" }).first()
+        if (!channel) {
+            return res.status(404).json({ success: false, message: "Channel not found" });
+        }
+
+        if (!customerName || !customerEmail) {
+            return res.status(400).json({ success: false, message: "Missing Customer Information" });
+        }
+
+        if (!items) {
+            return res.status(400).json({ success: false, message: "No Order Item Purchased" });
+        }
+
+        const pricingConfig = await db.orm.public.PricingConfig.orderBy((pc) => pc.createdAt.desc()).first()
+        if (!pricingConfig) {
+            return res.status(400).json({ success: false, message: "Pricing Config not configured" });
+        }
+
+        let errorMsg = ""
+        let orderItem = []
+        let subtotal = 0
+        let totalNetPrice = 0
+        for (const item of items) {
+            const { productCode, quantity } = item
+            let foundProduct = await db.orm.public.Product
+                .where({ productCode })
+                .first()
+            if (!foundProduct) {
+                errorMsg = "Invalid Product Code"
+                break
+            }
+            if (quantity <= 0) {
+                errorMsg = "Quantity must be positive value"
+                break
+            }
+            const query = db.raw.sql`
+               SELECT "ListingVariation".id, "ListingVariation".price
+               FROM "ListingVariation"
+               JOIN "Listing" ON "Listing".id = "ListingVariation"."listingId"
+               WHERE "ListingVariation"."productId" = ${foundProduct.id} AND "Listing"."channelId" = ${channel.id}
+           `
+                .returnsRow({ id: listingVariation.columns.id, price: listingVariation.columns.price })
+                .build();
+
+            const variation = await db.query(query);
+            if (!variation[0]) {
+                errorMsg = "Variation not found"
+                break
+            }
+
+            // if admin override price use override price else using default price
+            let sellingPrice = variation[0].price ? variation[0].price : Number(foundProduct.netPrice) * Number(pricingConfig.markup) * Number(pricingConfig.usdToMyrRate)
+            subtotal += Number(sellingPrice) * quantity
+            let convertedNetPrice = Number(foundProduct.netPrice) * Number(pricingConfig.usdToMyrRate)
+            totalNetPrice += convertedNetPrice * quantity
+            orderItem.push({
+                convertedNetPrice: Number(convertedNetPrice).toFixed(2),
+                netPrice: foundProduct.netPrice,
+                productId: foundProduct.id,
+                quantity,
+                sellingPrice: Number(sellingPrice).toFixed(2),
+                listingVariationId: variation[0].id,
+            })
+        }
+
+        if (errorMsg) {
+            return res.status(400).json({ success: false, message: errorMsg });
+        }
+
+        const data = await db.orm.public.Order.create({
+            channelId: channel.id,
+            customerName,
+            customerEmail,
+            subtotal: Number(subtotal).toFixed(2),
+            netPrice: Number(totalNetPrice).toFixed(2),
+            status: "PAID",
+            orderItems: (i) => i.create(orderItem),
+            idempotencyKey,
+        })
+
+        return res.status(200).json({ success: true, data, message: "Order created successfully" });
     } catch (error) {
-        console.error("Error in create order", error)
+        console.error("Error in create website order", error)
+        next(error);
+    }
+};
+
+export const createShopeeOrder = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+
+
+        return res.status(200).json({ success: true, message: "Shopee order created successfully" });
+    } catch (error) {
+        console.error("Error in create shopee order", error)
+        next(error);
+    }
+};
+
+export const createLazadaOrder = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+
+        return res.status(200).json({ success: true, message: "Lazada order created successfully" });
+    } catch (error) {
+        console.error("Error in create lazada order", error)
         next(error);
     }
 };

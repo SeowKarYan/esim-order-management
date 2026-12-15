@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'eb587bd519244558b37f3ef572d61c5740e45ffc48bde35cb02d01659f61c27e'>;
+  StorageHashBase<'ed13ca9d54aa4aedd67a53f72a89c6daba09f2aa9e67b41b0be8111c5d0e1485'>;
 export type ExecutionHash =
   ExecutionHashBase<'33ff2a9d7f5c44916eacc762131aa94279a2ae540be5255e28d8764b705578ad'>;
 export type ProfileHash =
@@ -380,6 +380,7 @@ export namespace Models {
     customerName: FieldOutputTypes['public']['Order']['customerName'];
     discountAmount: FieldOutputTypes['public']['Order']['discountAmount'];
     id: FieldOutputTypes['public']['Order']['id'];
+    idempotencyKey: FieldOutputTypes['public']['Order']['idempotencyKey'];
     netPrice: FieldOutputTypes['public']['Order']['netPrice'];
     refundAmount: FieldOutputTypes['public']['Order']['refundAmount'];
     status: FieldOutputTypes['public']['Order']['status'];
@@ -991,6 +992,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly idempotencyKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly netPrice: {
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric@1';
@@ -1035,7 +1042,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['idempotencyKey'] }];
               indexes: readonly [
                 {
                   readonly name: 'Order_channelId_idx_166d3598';
@@ -2052,6 +2059,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly idempotencyKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly netPrice: {
                 readonly nullable: false;
                 readonly type: {
@@ -2126,6 +2137,7 @@ type ContractBase = Omit<
                 readonly customerName: { readonly column: 'customerName' };
                 readonly discountAmount: { readonly column: 'discountAmount' };
                 readonly id: { readonly column: 'id' };
+                readonly idempotencyKey: { readonly column: 'idempotencyKey' };
                 readonly netPrice: { readonly column: 'netPrice' };
                 readonly refundAmount: { readonly column: 'refundAmount' };
                 readonly status: { readonly column: 'status' };

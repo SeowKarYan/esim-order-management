@@ -93,18 +93,19 @@ model PricingConfig {
 }
 
 model Order {
-  id                 String                @id  @onCreate(cuid(2))
+  id                 String                           @id  @onCreate(cuid(2))
+  idempotencyKey     String                           @unique
   customerName       String?
   customerEmail      String?
-  status             String             @default("PENDING")
-  currency           String             @default("MYR")
+  status             String                           @default("PENDING")
+  currency           String                           @default("MYR")
   subtotal           Decimal(precision: 10, scale: 2)
   discountAmount     Decimal(precision: 10, scale: 2) @default(0)
   refundAmount       Decimal(precision: 10, scale: 2) @default(0)
   netPrice           Decimal(precision: 10, scale: 2)
   channelFee         Decimal(precision: 10, scale: 2)?
    
-  createdAt          DateTime           @default(now())
+  createdAt          DateTime                         @default(now())
   updatedAt          temporal.UpdatedAt
 
   orderItems         OrderItem[]
