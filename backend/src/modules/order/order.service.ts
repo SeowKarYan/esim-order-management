@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction } from "express";
 import { db } from "../../prisma/db.ts";
 import { createEsimOrder } from "../integration/provider/provider.ts";
 const listingVariation = db.sql.public.ListingVariation;
+const esim = db.sql.public.Esim;
+const product = db.sql.public.Product;
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -105,10 +107,22 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         }
 
         if (esims.length > 0) {
-            const createdEsims = await db.orm.public.Esim.createAll(esims)
+            await db.orm.public.Esim.createAll(esims)
+            const query = db.raw.sql`
+               SELECT "Esim"."channelOrderNo", "Esim"."idempotencyKey", "Product"."productCode"
+               FROM "Esim"
+               JOIN "OrderItem" ON "Esim"."orderItemId" = "OrderItem"."id"
+               JOIN "Product" ON "Product".id = "OrderItem"."productId"
+               WHERE "OrderItem"."orderId" = ${data.id}
+           `
+                .returnsRow({ channelOrderNo: esim.columns.channelOrderNo, idempotencyKey: esim.columns.idempotencyKey, productCode: product.columns.productCode })
+                .build();
+
+            const createdEsims = await db.query(query);
+
             for (const createdEsim of createdEsims) {
                 let param = {
-                    productCode: "",
+                    productCode: createdEsim.productCode,
                     channelOrderNo: createdEsim.channelOrderNo,
                     idempotencyKey: createdEsim.idempotencyKey
                 }
