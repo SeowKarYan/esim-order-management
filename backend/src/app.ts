@@ -2,6 +2,7 @@ import express, { type Express, type Request, type Response, type NextFunction }
 
 import listingRoutes from "./modules/listing/listing.route.ts"
 import orderRoutes from "./modules/order/order.route.ts"
+import pricingRoutes from "./modules/pricing/pricing.route.ts"
 
 const app: Express = express();
 
@@ -11,6 +12,7 @@ app.use(express.json());
 // Routes
 app.use("/api/listing", listingRoutes);
 app.use("/api/order", orderRoutes);
+app.use("/api/pricing", pricingRoutes);
 
 // Error handling middleware 
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
