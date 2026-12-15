@@ -95,6 +95,18 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
             idempotencyKey,
         })
 
+        let esims = []
+        const createdOrderItems = await db.orm.public.OrderItem.where({ orderId: data.id }).all()
+        for (const createdOrderItem of createdOrderItems) {
+            for (let i = 0; i < Number(createdOrderItem.quantity); i++) {
+                esims.push({ orderItemId: createdOrderItem.id })
+            }
+        }
+
+        if (esims.length > 0) {
+            await db.orm.public.Esim.createAll(esims)
+        }
+
         return res.status(200).json({ success: true, data, message: "Order created successfully" });
     } catch (error) {
         console.error("Error in create website order", error)
