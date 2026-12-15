@@ -31,3 +31,9 @@ export type ListingObject = {
     maxPeriod: number;
     variations: Variation[];
 }
+
+export type EsimOrder = {
+    productCode: string;
+    channelOrderNo: string;
+    idempotencyKey: string;
+}

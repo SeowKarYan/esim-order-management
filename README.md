@@ -68,6 +68,7 @@ From a clean checkout:
 
    ```dotenv
    DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/esim_order_management"
+   NODE_ENV=development
    PORT=3000
    ```
 

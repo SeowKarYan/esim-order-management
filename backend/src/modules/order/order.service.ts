@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { db } from "../../prisma/db.ts";
+import { createEsimOrder } from "../integration/provider/provider.ts";
 const listingVariation = db.sql.public.ListingVariation;
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
@@ -104,7 +105,15 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         }
 
         if (esims.length > 0) {
-            await db.orm.public.Esim.createAll(esims)
+            const createdEsims = await db.orm.public.Esim.createAll(esims)
+            for (const createdEsim of createdEsims) {
+                let param = {
+                    productCode: "",
+                    channelOrderNo: createdEsim.channelOrderNo,
+                    idempotencyKey: createdEsim.idempotencyKey
+                }
+                await createEsimOrder(param)
+            }
         }
 
         return res.status(200).json({ success: true, data, message: "Order created successfully" });
