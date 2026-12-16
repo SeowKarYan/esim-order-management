@@ -1,9 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import { db } from "../../prisma/db.ts";
 import { createEsimOrder } from "../integration/provider/provider.ts";
+import { sendEmail } from "../notification/email.ts";
 const listingVariation = db.sql.public.ListingVariation;
 const esim = db.sql.public.Esim;
 const product = db.sql.public.Product;
+const order = db.sql.public.Order;
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -164,7 +166,56 @@ export const createLazadaOrder = async (req: Request, res: Response, next: NextF
 
 export const esimWebhook = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        const { code, msg, timestamp, sign, data } = req.body
 
+        if (data.eventType === 1) {
+            // Order created
+            if (code === "0000") {
+                await db.orm.public.Esim
+                    .where({ channelOrderNo: data.orderInfo.channelOrderNo })
+                    .update({
+                        orderNo: data.orderInfo.orderNo,
+                        iccid: data.orderInfo.iccid,
+                        qrCode: data.orderInfo.qrCode,
+                        imsi: data.orderInfo.imsi,
+                        msisdn: data.orderInfo.msisdn,
+                        latestActivationTime: data.orderInfo.latestActivationTime
+                    })
+
+                const customerInfoQuery = db.raw.sql`
+                   SELECT "Order"."customerEmail", "Order"."customerName"
+                   FROM "Order"
+                   JOIN "OrderItem" ON "Order"."id" = "OrderItem"."orderId"
+                   JOIN "Esim" ON "Esim"."orderItemId" = "OrderItem"."id"
+                   WHERE "Esim"."channelOrderNo" = ${data.orderInfo.channelOrderNo}
+                `
+                    .returnsRow({ customerEmail: order.columns.customerEmail, customerName: order.columns.customerName })
+                    .build();
+
+                const customerInfo = await db.query(customerInfoQuery);
+
+                let param = {
+                    email: customerInfo[0].customerEmail,
+                    name: customerInfo[0].customerName,
+                    qr: data.orderInfo.qrCode
+                }
+
+                await sendEmail(param)
+            }
+        } else if (data.eventType === 4) {
+            // Profile status changed
+        } else if (data.eventType === 5) {
+            // Order status changed
+            if (code === "0000") {
+                for (let i = 0; i < data.data.length; i++) {
+                    await db.orm.public.Esim
+                        .where({ channelOrderNo: data.data[i].channelOrderNo })
+                        .update({
+                            orderStatus: data.data[i].orderStatus
+                        })
+                }
+            }
+        }
         return res.status(200).json({ code: "0000", msg: "success" });
     } catch (error) {
         console.error("Error in process esim webhook", error)
