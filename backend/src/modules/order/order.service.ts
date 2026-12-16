@@ -109,13 +109,13 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         if (esims.length > 0) {
             await db.orm.public.Esim.createAll(esims)
             const query = db.raw.sql`
-               SELECT "Esim"."channelOrderNo", "Esim"."idempotencyKey", "Product"."productCode"
+               SELECT "Esim".id, "Esim"."channelOrderNo", "Esim"."idempotencyKey", "Product"."productCode"
                FROM "Esim"
                JOIN "OrderItem" ON "Esim"."orderItemId" = "OrderItem"."id"
                JOIN "Product" ON "Product".id = "OrderItem"."productId"
                WHERE "OrderItem"."orderId" = ${data.id}
            `
-                .returnsRow({ channelOrderNo: esim.columns.channelOrderNo, idempotencyKey: esim.columns.idempotencyKey, productCode: product.columns.productCode })
+                .returnsRow({ id: esim.columns.id, channelOrderNo: esim.columns.channelOrderNo, idempotencyKey: esim.columns.idempotencyKey, productCode: product.columns.productCode })
                 .build();
 
             const createdEsims = await db.query(query);
@@ -126,7 +126,11 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
                     channelOrderNo: createdEsim.channelOrderNo,
                     idempotencyKey: createdEsim.idempotencyKey
                 }
-                await createEsimOrder(param)
+                const orderInfo = await createEsimOrder(param)
+
+                await db.orm.public.Esim
+                    .where({ id: createdEsim.id })
+                    .update({ orderNo: orderInfo.orderNo });
             }
         }
 

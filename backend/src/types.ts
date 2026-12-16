@@ -37,3 +37,29 @@ export type EsimOrder = {
     channelOrderNo: string;
     idempotencyKey: string;
 }
+
+export type ProviderGetAccessTokenAPIResponse = {
+    code: string;
+    msg: string;
+    subCode?: string;
+    subMsg?: string;
+    data: {
+        accessToken: string;
+        expires: number
+    }
+}
+
+export type ProviderOrderAPIResponse = {
+    code: string;
+    msg: string;
+    subCode?: string;
+    subMsg?: string;
+    data: {
+        orderNo: string;
+    }
+}
+
+export type ProviderOrderAPIData = {
+    orderNo: string;
+}
+
