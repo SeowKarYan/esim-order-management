@@ -161,3 +161,13 @@ export const createLazadaOrder = async (req: Request, res: Response, next: NextF
         next(error);
     }
 };
+
+export const esimWebhook = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+
+        return res.status(200).json({ code: "0000", msg: "success" });
+    } catch (error) {
+        console.error("Error in process esim webhook", error)
+        return res.status(200).json({ code: "0000", msg: "success" });
+    }
+};

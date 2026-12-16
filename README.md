@@ -98,6 +98,7 @@ The API listens on `PORT`. `npm start` starts it without watch mode. The databas
 | `POST` | `/api/order` | Creates a Website order with an idempotency key, order-item and customer information |
 | `POST` | `/api/order/shopee` | Shopee webhook |
 | `POST` | `/api/order/lazada` | Lazada webhook |
+| `POST` | `/api/order/esim` | Esim Provider webhook |
 | `POST` | `/api/refund` | Refund order |
 | `GET` | `/api/report/profit/channel` | Returns the profit-by-channel report described above. |
 
